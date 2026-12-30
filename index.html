@@ -109,6 +109,22 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px}
 @keyframes combo{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}25%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-110%) scale(1)}}
 footer{text-align:center;color:var(--muted);font-size:12px;margin-top:6px}
 @media (max-width:420px){.ans{font-size:15px;padding:12px 10px 12px 34px}.stat .v{font-size:18px}.logo{font-size:24px}}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mode{background:var(--card);border:2px solid rgba(255,255,255,.15);color:#fff;border-radius:16px;padding:12px 10px;cursor:pointer;text-align:center;transition:all .15s}
+.mode b{display:block;font-size:16px}
+.mode small{color:var(--muted);font-size:12px}
+.mode .mi{font-family:var(--emoji);font-size:26px;display:block}
+.mode.sel{border-color:var(--accent);background:rgba(255,204,51,.15);box-shadow:0 0 0 3px rgba(255,204,51,.15)}
+.lives{display:none;justify-content:center;gap:6px;font-family:var(--emoji);font-size:24px;min-height:30px}
+.lives.on{display:flex}
+.lives span{transition:transform .3s,opacity .3s,filter .3s}
+.lives span.lost{opacity:.25;filter:grayscale(1);transform:scale(.8)}
+.lives span.pop{animation:lose .5s}
+@keyframes lose{40%{transform:scale(1.5) rotate(-15deg)}}
+.lvl{font-size:12px;color:var(--accent);font-weight:800;letter-spacing:.5px;text-align:center;min-height:16px}
+.mult{position:absolute;top:10px;right:14px;font-size:13px;font-weight:900;color:var(--accent)}
+.plus{position:fixed;left:50%;top:30%;transform:translateX(-50%);font-size:30px;font-weight:900;color:var(--ok);text-shadow:0 3px 14px rgba(0,0,0,.5);pointer-events:none;z-index:46;animation:plus 1s ease forwards}
+@keyframes plus{0%{opacity:0;transform:translate(-50%,10px)}30%{opacity:1}100%{opacity:0;transform:translate(-50%,-50px)}}
 </style>
 </head>
 <body>
@@ -126,7 +142,11 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:6px}
     <div class="hero">
       <div class="big">🤔🍿🎶</div>
       <h1>Pogodi iz emojija!</h1>
-      <p>Svaka zagonetka je niz emojija koji opisuje naslov.<br>Odaberi kategoriju i pokaži koliko si brz!</p>
+      <p>Svaka zagonetka je niz emojija koji opisuje naslov.<br>Odaberi način igre i kategoriju!</p>
+    </div>
+    <div class="modes">
+      <button class="mode" data-mode="klasika"><span class="mi">🎯</span><b>Klasično</b><small>15 pitanja · bodovi</small></button>
+      <button class="mode" data-mode="survival"><span class="mi">❤️</span><b>Preživljavanje</b><small>3 života · sve teže</small></button>
     </div>
     <button class="cat" data-cat="filmovi">
       <span class="ic">🎬</span>
@@ -140,10 +160,12 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:6px}
     </button>
     <div class="rules">
       <b>Kako se igra?</b><br>
-      🎯 Svaka igra ima <b>15 zagonetki</b> – biraš 1 od 4 odgovora.<br>
-      ⏱️ Štoperica mjeri koliko ti treba za cijelu igru.<br>
-      🔥 Nizaj pogotke zaredom za najduži niz!<br>
-      🆘 Imaš <b>jednu Pomoć 50:50</b> po igri.<br>
+      🎯 <b>Klasično:</b> 15 zagonetki, biraš 1 od 4 odgovora.<br>
+      ❤️ <b>Preživljavanje:</b> igraš dok ne izgubiš 3 života – pitanja su sve lukavija!<br>
+      💎 <b>Bodovi:</b> 100 za točan odgovor + do 100 za brzinu.<br>
+      🔥 <b>Niz</b> množi bodove: 3 zaredom ×2, 6 zaredom ×3, 10 zaredom ×4.<br>
+      🆘 Jedna <b>Pomoć 50:50</b> po igri – ali to pitanje donosi pola bodova.<br>
+      ⚠️ Pazi: netočni odgovori su namjerno slični točnome!<br>
       ⌨️ Tipkovnica: <b>1–4</b> za odgovor, <b>H</b> za pomoć.
     </div>
   </section>
@@ -153,12 +175,15 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:6px}
     <div class="stats">
       <div class="stat"><div class="l">Pitanje</div><div class="v" id="sQ">1/15</div></div>
       <div class="stat"><div class="l">⏱️ Vrijeme</div><div class="v" id="sT">00:00</div></div>
-      <div class="stat"><div class="l">✅ Točno</div><div class="v" id="sS">0</div></div>
+      <div class="stat"><div class="l">💎 Bodovi</div><div class="v" id="sP">0</div></div>
       <div class="stat streak" id="streakBox"><div class="l">🔥 Niz</div><div class="v" id="sN">0</div></div>
     </div>
-    <div class="progress"><i id="prog"></i></div>
+    <div class="lives" id="lives"></div>
+    <div class="progress" id="progWrap"><i id="prog"></i></div>
+    <div class="lvl" id="lvl"></div>
     <div class="puzzle" id="puzzle">
       <div class="tag" id="tag">🎬 Film</div>
+      <div class="mult" id="mult"></div>
       <div class="emojis" id="emojis"></div>
     </div>
     <div class="answers" id="answers"></div>
@@ -174,7 +199,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:6px}
     <div class="result">
       <div class="medal" id="medal">🏆</div>
       <h2 id="endTitle">Bravo!</h2>
-      <div class="score" id="endScore">0/15</div>
+      <div class="score" id="endScore">0</div>
       <div class="grid" id="endGrid"></div>
       <div class="meta" id="endMeta"></div>
       <div class="newbest" id="newBest"></div>
@@ -463,6 +488,7 @@ filmovi: `
 🍝🙏💕🇮🇹|Jedi, moli, voli
 🏨🎂🛎️🌸|Hotel Grand Budapest
 🐒🦴🛰️🔴|2001: Odiseja u svemiru
+#DOMACE
 🎤🎶😇🏡|Tko pjeva zlo ne misli
 🏝️🔫🎤⚓|Kako je počeo rat na mom otoku
 🧔🎖️👻🏝️|Maršal
@@ -687,6 +713,7 @@ hitovi: `
 🧶👁️🧔🤠|Cotton Eye Joe – Rednex
 ❓🐕🐕🚪|Who Let the Dogs Out – Baha Men
 ☀️🌙🕶️💃|Summer Nights – Briljantin
+#DOMACE
 🇭🇷❤️🏠🎶|Moja domovina – Hrvatski band aid
 🐦🧑🌊🎶|Galeb i ja – Oliver Dragojević
 🙏❤️🎶🌊|Vjeruj u ljubav – Oliver Dragojević
@@ -768,28 +795,81 @@ hitovi: `
 /* ============================================================
    LOGIKA IGRE
    ============================================================ */
-const QUESTIONS_PER_GAME = 15;
+const CLASSIC_Q = 15, LIVES = 3, SPEED_WINDOW = 15000;
 const CAT_INFO = {
   filmovi:{name:"Poznati filmovi", icon:"🎬", tag:"🎬 Film"},
   hitovi:{name:"Domaći i strani hitovi", icon:"🎵", tag:"🎵 Hit"}
 };
+const MODE_INFO = {klasika:{name:"Klasično",icon:"🎯"}, survival:{name:"Preživljavanje",icon:"❤️"}};
+
+/* Podskupine filmova – netočni odgovori biraju se iz iste skupine da budu lukaviji */
+const SUBS = {
+  anim: "Kralj lavova|Potraga za Nemom|Priča o igračkama|Snježno kraljevstvo|Up|Ratatouille|WALL-E|Mala sirena|Ljepotica i zvijer|Dumbo|Bambi|Snjeguljica i sedam patuljaka|Pepeljuga|Aladin|Kung Fu Panda|Shrek|Kako izdresirati zmaja|Izbavitelji|Automobili|Zootropola|Coco|Vrtoglavica|Čudovišta iz ormara|Život buba|Vaiana|Merida hrabra|Zlatokosa i razbojnik|Ja, bezobrazni lopov|Malci|Happy Feet|Ledeno doba|Madagaskar|Pjevajte|Tajni život ljubimaca|101 dalmatinac|Maza i Lunja|Winnie the Pooh|Knjiga o džungli|Pinokio|Petar Pan|Alisa u zemlji čudesa|Mulan|Pocahontas|Zvonar crkve Notre Dame|Herkules|Tarzan|Princeza i žabac|Krš i lom|Polarni ekspres|Grinch|Predbožićna noćna mora|Avanture male Chihiro|Moj susjed Totoro|Super Mario Bros.|Lego film|Hotel Transilvanija|Lilo i Stitch|Ferdinand|Rio|Mačak u čizmama|Pingvini s Madagaskara|Zvončica|Encanto|Luca|Soul|Elementarno|Crvena panda|Trnoružica|Crvenkapica",
+  hero: "Spider-Man|Batman|Thor|Kapetan Amerika|Iron Man|Hulk|Crni Panter|Osvetnici: Završnica|Ant-Man|Čuvari galaksije|Wonder Woman|Superman|Vitez tame|Aquaman|Doktor Strange|Kapetanica Marvel|Venom|Deadpool|Logan|X-Men|Joker",
+  horor: "Ralje|To|Psiho|Ptice|Kad jaganjci utihnu|Isijavanje|Egzorcist|Vrisak|Šesto čulo|Osmi putnik|Slagalica strave|Vještica iz Blaira|Poltergeist|Vlak za Busan|Gremlini|Drakula|Mumija|Sedam",
+  akcija: "Terminator|Casino Royale|Brzi i žestoki|John Wick|Nemoguća misija|Pobješnjeli Max|Rambo|Predator|RoboCop|Umri muški|Brzina|Top Gun|Matrix|Kill Bill|Transformersi|Ljudi u crnom|Indiana Jones|Armagedon|Dan nezavisnosti",
+  povijest: "Gladijator|Ben-Hur|Spartak|Hrabro srce|Posljednji samuraj|Troja|300|Robin Hood|Zorro|Spašavanje vojnika Ryana|1917|Schindlerova lista|Pijanist|Oppenheimer|Prohujalo s vihorom|Casablanca",
+  ljubav: "Titanic|Prljavi ples|Zgodna žena|Duh|Bilježnica|Ljubav zapravo|Notting Hill|Četiri vjenčanja i sprovod|Odbjegla nevjesta|La La Land|Plava laguna|Jedi, moli, voli|Čokolada|Zvijezda je rođena",
+  mjuzikl: "Moje pjesme, moji snovi|Mary Poppins|Briljantin|Mačke|Fantom iz opere|Jadnici|Mamma Mia!|Najveći šoumen|Wicked|Bohemian Rhapsody|Rocketman|Čarobnjak iz Oza"
+};
+const SUB_OF = {};
+for(const k in SUBS) SUBS[k].split("|").forEach(n=>SUB_OF[n]=k);
+
+const seg = (typeof Intl!=="undefined" && Intl.Segmenter) ? new Intl.Segmenter("hr",{granularity:"grapheme"}) : null;
+const splitEmoji = s => seg ? Array.from(seg.segment(s),x=>x.segment) : Array.from(s);
+// "nebitni" emojiji koji se ne računaju kao sličnost (pre česti)
+const COMMON = new Set(["🎶","🎵","🎤","🎸","🎹","❤️","💔","😱","🇺🇸","🇬🇧"]);
+
 function parse(s){
-  const seen=new Set();
-  return s.split("\n").map(l=>l.trim()).filter(l=>l.includes("|")).map(l=>{
-    const i=l.indexOf("|");return {e:l.slice(0,i).trim(),a:l.slice(i+1).trim()};
-  }).filter(p=>{if(seen.has(p.a))return false;seen.add(p.a);return true;});
+  const seen=new Set(); let dom=false; const out=[];
+  s.split("\n").map(l=>l.trim()).forEach(l=>{
+    if(l==="#DOMACE"){dom=true;return;}
+    if(!l.includes("|"))return;
+    const i=l.indexOf("|"), e=l.slice(0,i).trim(), a=l.slice(i+1).trim();
+    if(seen.has(a))return; seen.add(a);
+    const parts=a.split(" – ");
+    out.push({e,a,title:parts[0],artist:parts.length>1?parts.slice(1).join(" – "):"",
+      dom, sub:SUB_OF[a]||"", em:new Set(splitEmoji(e).filter(x=>!COMMON.has(x)))});
+  });
+  return out;
 }
 const DATA = {filmovi:parse(RAW.filmovi), hitovi:parse(RAW.hitovi)};
 
 const $=id=>document.getElementById(id);
-const seg = (typeof Intl!=="undefined" && Intl.Segmenter) ? new Intl.Segmenter("hr",{granularity:"grapheme"}) : null;
-const splitEmoji = s => seg ? Array.from(seg.segment(s),x=>x.segment) : Array.from(s);
 const shuffle = a => {a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 const fmt = ms => {const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");};
 const store = {
   get(k,d){try{const v=localStorage.getItem("gameoji_"+k);return v?JSON.parse(v):d;}catch(e){return d;}},
   set(k,v){try{localStorage.setItem("gameoji_"+k,JSON.stringify(v));}catch(e){}}
 };
+function esc(s){return s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+
+/* ---------- Lukavi netočni odgovori ----------
+   s = 0..1 (koliko su odgovori "lukavi"); 1 = maksimalno slični točnom */
+function similarity(p,x){
+  let sim=0;
+  for(const ch of x.em) if(p.em.has(ch)) sim+=3;
+  if(x.dom===p.dom) sim+=2;
+  if(p.sub && x.sub===p.sub) sim+=4;
+  if(p.artist && x.artist===p.artist) sim+=4;
+  const w1=p.title.toLowerCase().split(/[\s,.:!?'-]+/).filter(w=>w.length>3);
+  const t2=x.title.toLowerCase();
+  if(w1.some(w=>t2.includes(w))) sim+=3;
+  return sim;
+}
+function pickDistractors(p,all,s){
+  const cands=all.filter(x=>x.a!==p.a).map(x=>({x,sc:similarity(p,x)+Math.random()*2.5}));
+  cands.sort((a,b)=>b.sc-a.sc);
+  const top=shuffle(cands.slice(0,7)).map(c=>c.x), out=[];
+  for(let k=0;k<3;k++){
+    let pick;
+    if(Math.random()<s) pick=top.find(x=>!out.includes(x));
+    if(!pick){const r=shuffle(all).filter(x=>x.a!==p.a&&!out.includes(x));pick=r[0];}
+    out.push(pick);
+  }
+  return out;
+}
+function buildQ(p,cat,s){return {p,opts:shuffle([p,...pickDistractors(p,DATA[cat],s)])};}
 
 /* ---------- Zvuk ---------- */
 let soundOn = store.get("sound",true), actx=null;
@@ -809,44 +889,61 @@ const sfx = {
   ok:()=>beep([660,880,1175],.09,"triangle"),
   bad:()=>beep([220,160],.16,"sawtooth",.05),
   help:()=>beep([500,700],.08,"square",.04),
+  lvl:()=>beep([440,554,659,880],.08,"triangle"),
   win:()=>beep([523,659,784,1047,1319],.11,"triangle")
 };
 function updSoundBtn(){$("soundBtn").textContent=soundOn?"🔊":"🔇";}
 
 /* ---------- Stanje ---------- */
-let G=null, timerInt=null;
+let G=null, timerInt=null, mode=store.get("mode","klasika");
 
 function showScreen(id){
   document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("active",s.id===id));
   window.scrollTo({top:0,behavior:"smooth"});
 }
+const bestKey=(cat,m)=>"best2_"+cat+"_"+m;
 
 function renderMenu(){
+  document.querySelectorAll(".mode").forEach(b=>b.classList.toggle("sel",b.dataset.mode===mode));
   for(const c of Object.keys(DATA)){
     $("cnt-"+c).textContent = DATA[c].length+" zagonetki";
-    const b=store.get("best_"+c,null);
-    $("best-"+c).innerHTML = b ? `🏆 ${b.score}/${QUESTIONS_PER_GAME}<br>⏱️ ${fmt(b.time)} · 🔥 ${b.streak}` : "Nova! ✨";
+    const b=store.get(bestKey(c,mode),null);
+    $("best-"+c).innerHTML = b
+      ? `🏆 ${b.points} bod.<br>${mode==="klasika"?`✅ ${b.correct}/${CLASSIC_Q}`:`✅ ${b.correct} preživljeno`} · 🔥 ${b.streak}`
+      : "Nova! ✨";
   }
 }
 
-function pickQuestions(cat){
+/* Redoslijed pitanja – bez ponavljanja dok se ne prođe cijela kategorija */
+function orderPool(cat,need){
   const all=DATA[cat];
   let seen=store.get("seen_"+cat,[]).filter(a=>all.some(p=>p.a===a));
-  let pool=all.filter(p=>!seen.includes(p.a));
-  if(pool.length<QUESTIONS_PER_GAME){seen=[];pool=all.slice();}
-  const chosen=shuffle(pool).slice(0,QUESTIONS_PER_GAME);
-  store.set("seen_"+cat,seen.concat(chosen.map(p=>p.a)));
-  return chosen.map(p=>{
-    const wrong=shuffle(all.filter(x=>x.a!==p.a)).slice(0,3).map(x=>x.a);
-    return {e:p.e,a:p.a,opts:shuffle([p.a,...wrong])};
-  });
+  let fresh=shuffle(all.filter(p=>!seen.includes(p.a)));
+  if(fresh.length<need){seen=[];fresh=shuffle(all);}
+  return {list:fresh.concat(shuffle(all.filter(p=>!fresh.includes(p)))), seen};
+}
+function markSeen(cat,a){
+  const s=store.get("seen_"+cat,[]); if(!s.includes(a)){s.push(a);store.set("seen_"+cat,s);}
 }
 
+function smartness(){ // koliko su netočni odgovori lukavi
+  if(G.mode==="klasika") return 1;
+  return Math.min(1, .3 + G.i*.05);   // Preživljavanje: kreće lakše, brzo postaje brutalno
+}
+function level(){return Math.floor(G.i/5)+1;}
+function multFor(streak){return streak>=10?4:streak>=6?3:streak>=3?2:1;}
+
 function startGame(cat){
-  G={cat,qs:pickQuestions(cat),i:0,score:0,streak:0,best:0,results:[],fiftyUsed:false,fiftyAt:-1,
-     start:performance.now(),elapsed:0,locked:false};
+  const isC = mode==="klasika";
+  const {list,seen}=orderPool(cat,isC?CLASSIC_Q:40);
+  if(seen.length===0) store.set("seen_"+cat,[]);
+  G={cat,mode,pool:list,total:isC?CLASSIC_Q:list.length,i:0,correct:0,points:0,streak:0,best:0,lives:LIVES,
+     results:[],fiftyUsed:false,fiftyAt:-1,start:performance.now(),elapsed:0,locked:false,q:null,qStart:0,lastLvl:1};
   $("fiftyBtn").disabled=false;
   $("tag").textContent=CAT_INFO[cat].tag;
+  $("lives").classList.toggle("on",!isC);
+  $("progWrap").style.display=isC?"":"none";
+  renderLives();
   clearInterval(timerInt);
   timerInt=setInterval(()=>{G.elapsed=performance.now()-G.start;$("sT").textContent=fmt(G.elapsed);},250);
   $("sT").textContent="00:00";
@@ -854,62 +951,82 @@ function startGame(cat){
   renderQ();
 }
 
-function answerHTML(text){
-  const p=text.split(" – ");
-  return p.length>1 ? `${esc(p[0])}<small>${esc(p.slice(1).join(" – "))}</small>` : esc(text);
+function renderLives(pop){
+  if(!G)return;
+  $("lives").innerHTML=Array.from({length:LIVES},(_,k)=>`<span class="${k>=G.lives?"lost":""}${pop&&k===G.lives?" pop":""}">❤️</span>`).join("");
 }
-function esc(s){return s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
 
 function renderQ(){
-  const q=G.qs[G.i];
+  const p=G.pool[G.i];
+  G.q=buildQ(p,G.cat,smartness());
   G.locked=false;
-  $("sQ").textContent=`${G.i+1}/${G.qs.length}`;
-  $("sS").textContent=G.score;
+  markSeen(G.cat,p.a);
+  const isC=G.mode==="klasika";
+  $("sQ").textContent=isC?`${G.i+1}/${G.total}`:`#${G.i+1}`;
+  $("sP").textContent=G.points;
   $("sN").textContent=G.streak;
-  $("prog").style.width=(G.i/G.qs.length*100)+"%";
+  $("prog").style.width=(G.i/G.total*100)+"%";
+  const m=multFor(G.streak+1);
+  $("mult").textContent=m>1?`×${m} 🔥`:"";
+  if(!isC){
+    const L=level();
+    $("lvl").textContent=`RAZINA ${L} · ${"⭐".repeat(Math.min(L,5))}`;
+    if(L>G.lastLvl){G.lastLvl=L;combo(`⬆️ RAZINA ${L}!`);sfx.lvl();}
+  } else $("lvl").textContent="";
   $("feedback").textContent="";$("feedback").className="feedback";
   const em=$("emojis");em.innerHTML="";
-  splitEmoji(q.e).forEach((ch,k)=>{const s=document.createElement("span");s.textContent=ch;s.style.animationDelay=(k*90)+"ms";em.appendChild(s);});
+  splitEmoji(p.e).forEach((ch,k)=>{const s=document.createElement("span");s.textContent=ch;s.style.animationDelay=(k*90)+"ms";em.appendChild(s);});
   const box=$("answers");box.innerHTML="";
-  q.opts.forEach((o,k)=>{
-    const b=document.createElement("button");b.className="ans";b.dataset.v=o;
-    b.innerHTML=`<span class="k">${k+1}</span>${answerHTML(o)}`;
+  G.q.opts.forEach((o,k)=>{
+    const b=document.createElement("button");b.className="ans";b.dataset.v=o.a;
+    b.innerHTML=`<span class="k">${k+1}</span>${esc(o.title)}`;   // izvođač je skriven!
     b.onclick=()=>choose(b);
     box.appendChild(b);
   });
+  G.qStart=performance.now();
 }
 
 function choose(btn){
   if(G.locked)return;G.locked=true;
-  const q=G.qs[G.i], ok=btn.dataset.v===q.a;
-  document.querySelectorAll(".ans").forEach(b=>{b.disabled=true;if(b.dataset.v===q.a)b.classList.add("ok");});
+  const p=G.q.p, ok=btn.dataset.v===p.a;
+  const t=performance.now()-G.qStart;
+  document.querySelectorAll(".ans").forEach(b=>{b.disabled=true;if(b.dataset.v===p.a)b.classList.add("ok");});
+  const who=p.artist?` <small style="opacity:.8">(${esc(p.artist)})</small>`:"";
+  let gained=0;
   if(ok){
-    G.score++;G.streak++;G.best=Math.max(G.best,G.streak);
+    G.correct++;G.streak++;G.best=Math.max(G.best,G.streak);
+    const speed=Math.max(0,Math.round(100*(1-t/SPEED_WINDOW)));
+    const mult=multFor(G.streak);
+    gained=(100+speed)*mult;
+    if(G.fiftyAt===G.i) gained=Math.round(gained/2);
+    G.points+=gained;
     sfx.ok();
     const msgs=["Točno! 🎉","Bravo! 👏","Pogodak! 🎯","Genijalno! 🧠","Tako je! ✅","Super! 🤩"];
-    $("feedback").textContent=msgs[Math.floor(Math.random()*msgs.length)];$("feedback").className="feedback ok";
+    $("feedback").innerHTML=msgs[Math.floor(Math.random()*msgs.length)]+who;$("feedback").className="feedback ok";
+    plus(`+${gained}${mult>1?` (×${mult})`:""}`);
     const sb=$("streakBox");sb.classList.remove("hot");void sb.offsetWidth;sb.classList.add("hot");
-    if(G.streak>=3) combo(G.streak%5===0?`🔥 ${G.streak} ZAREDOM! 🔥`:`🔥 x${G.streak}`);
-    if(G.streak>0&&G.streak%5===0) rain(["🔥","⭐","🎉"],25);
+    if(G.streak>=3&&G.streak%5===0){combo(`🔥 ${G.streak} ZAREDOM! 🔥`);rain(["🔥","⭐","🎉"],25);}
   }else{
     btn.classList.add("bad");G.streak=0;sfx.bad();
-    const p=$("puzzle");p.classList.remove("shake");void p.offsetWidth;p.classList.add("shake");
-    $("feedback").innerHTML=`Netočno 😬 Točno je: <b>${esc(q.a)}</b>`;$("feedback").className="feedback bad";
+    const pz=$("puzzle");pz.classList.remove("shake");void pz.offsetWidth;pz.classList.add("shake");
+    $("feedback").innerHTML=`Netočno 😬 Točno je: <b>${esc(p.title)}</b>${who}`;$("feedback").className="feedback bad";
+    if(G.mode==="survival"){G.lives--;renderLives(true);}
   }
-  G.results.push({e:q.e,a:q.a,ok,help:G.fiftyAt===G.i});
-  $("sS").textContent=G.score;$("sN").textContent=G.streak;
-  setTimeout(next, ok?1000:1900);
+  G.results.push({e:p.e,a:p.a,ok,help:G.fiftyAt===G.i,pts:gained});
+  $("sP").textContent=G.points;$("sN").textContent=G.streak;
+  setTimeout(next, ok?1100:2000);
 }
 
 function next(){
   G.i++;
-  if(G.i>=G.qs.length) endGame(); else renderQ();
+  const over = G.mode==="klasika" ? G.i>=G.total : (G.lives<=0 || G.i>=G.pool.length);
+  if(over) endGame(); else renderQ();
 }
 
 function useFifty(){
   if(!G||G.fiftyUsed||G.locked)return;
-  const q=G.qs[G.i];
-  const wrong=shuffle([...document.querySelectorAll(".ans")].filter(b=>b.dataset.v!==q.a)).slice(0,2);
+  const p=G.q.p;
+  const wrong=shuffle([...document.querySelectorAll(".ans")].filter(b=>b.dataset.v!==p.a)).slice(0,2);
   wrong.forEach(b=>{b.classList.add("gone");b.disabled=true;});
   G.fiftyUsed=true;G.fiftyAt=G.i;$("fiftyBtn").disabled=true;sfx.help();
 }
@@ -918,30 +1035,44 @@ function endGame(){
   clearInterval(timerInt);
   G.elapsed=performance.now()-G.start;
   $("prog").style.width="100%";
-  const {score,qs,best,elapsed,cat}=G, n=qs.length, pct=score/n;
-  const tiers=[[1,"🏆","Savršeno! Emoji majstor!"],[.8,"🥇","Fenomenalno!"],[.6,"🥈","Odlično!"],[.4,"🥉","Nije loše!"],[0,"🙈","Treba još vježbe!"]];
-  const t=tiers.find(x=>pct>=x[0]);
+  const {correct,best,elapsed,cat,points}=G, isC=G.mode==="klasika";
+  let t;
+  if(isC){
+    const pct=correct/G.total;
+    t=[[1,"🏆","Savršeno! Emoji majstor!"],[.8,"🥇","Fenomenalno!"],[.6,"🥈","Odlično!"],[.4,"🥉","Nije loše!"],[0,"🙈","Treba još vježbe!"]].find(x=>pct>=x[0]);
+    $("endScore").textContent=`${points} bodova`;
+  }else{
+    t=[[40,"👑","Nepobjediv! Legenda!"],[25,"🏆","Nevjerojatno!"],[15,"🥇","Odlično preživljavanje!"],[8,"🥈","Dobra borba!"],[0,"💀","Emojiji su te pobijedili!"]].find(x=>correct>=x[0]);
+    $("endScore").textContent=`${points} bodova`;
+  }
   $("medal").textContent=t[1];$("endTitle").textContent=t[2];
-  $("endScore").textContent=`${score}/${n}`;
-  $("endGrid").textContent=gridStr();
-  $("endMeta").innerHTML=`${CAT_INFO[cat].icon} ${CAT_INFO[cat].name}<br>⏱️ Vrijeme: <b>${fmt(elapsed)}</b> · 🔥 Najduži niz: <b>${best}</b><br>🆘 Pomoć 50:50: ${G.fiftyUsed?"iskorištena":"nije korištena 💪"}`;
-  const prev=store.get("best_"+cat,null);
-  const better=!prev||score>prev.score||(score===prev.score&&elapsed<prev.time);
-  if(better){store.set("best_"+cat,{score,time:Math.round(elapsed),streak:Math.max(best,prev?prev.streak:0)});}
-  else if(prev&&best>prev.streak){prev.streak=best;store.set("best_"+cat,prev);}
-  $("newBest").textContent=better&&score>0?"✨ Novi osobni rekord! ✨":"";
-  $("review").innerHTML=G.results.map(r=>`<div><span>${r.ok?"✅":"❌"}</span><span class="e">${r.e}</span><span class="t">${esc(r.a)}${r.help?" 🆘":""}</span></div>`).join("");
+  $("endGrid").textContent=gridStr(60);
+  $("endMeta").innerHTML=`${MODE_INFO[G.mode].icon} ${MODE_INFO[G.mode].name} · ${CAT_INFO[cat].icon} ${CAT_INFO[cat].name}<br>`+
+    (isC?`✅ Točno: <b>${correct}/${G.total}</b>`:`✅ Preživljeno: <b>${correct}</b> pitanja · ⭐ Razina <b>${level()}</b>`)+
+    `<br>⏱️ Vrijeme: <b>${fmt(elapsed)}</b> · 🔥 Najduži niz: <b>${best}</b><br>🆘 Pomoć 50:50: ${G.fiftyUsed?"iskorištena":"nije korištena 💪"}`;
+  const key=bestKey(cat,G.mode), prev=store.get(key,null);
+  const better=!prev||points>prev.points;
+  if(better) store.set(key,{points,correct,streak:Math.max(best,prev?prev.streak:0),time:Math.round(elapsed)});
+  else if(best>prev.streak){prev.streak=best;store.set(key,prev);}
+  $("newBest").textContent=better&&points>0?"✨ Novi osobni rekord! ✨":(prev?`Rekord: ${prev.points} bodova`:"");
+  $("review").innerHTML=G.results.map(r=>`<div><span>${r.ok?"✅":"❌"}</span><span class="e">${r.e}</span><span class="t">${esc(r.a)}${r.help?" 🆘":""}</span><span>${r.ok?"+"+r.pts:""}</span></div>`).join("");
   showScreen("end");
-  if(pct>=.6){sfx.win();rain(pct===1?["🏆","🎉","⭐","🥳","💯"]:["🎉","⭐","✨"],pct===1?60:30);}
+  const good = isC ? correct/G.total>=.6 : correct>=10;
+  if(good){sfx.win();rain(["🎉","⭐","✨","🏆"],35);}
 }
 
-function gridStr(){return G.results.map(r=>r.ok?"🟩":"🟥").join("");}
+function gridStr(max){
+  const g=G.results.map(r=>r.ok?"🟩":"🟥");
+  return g.length>max ? "…"+g.slice(-max).join("") : g.join("");
+}
 function shareUrl(){return location.href.split("#")[0].split("?")[0];}
 function resultText(){
-  const c=CAT_INFO[G.cat];
-  return `${c.icon} Gameoji – ${c.name}\n`+
-    `✅ ${G.score}/${G.qs.length}  ⏱️ ${fmt(G.elapsed)}  🔥 niz ${G.best}${G.fiftyUsed?"  🆘 50:50":""}\n`+
-    `${gridStr()}\n`+
+  const c=CAT_INFO[G.cat], m=MODE_INFO[G.mode], isC=G.mode==="klasika";
+  return `${c.icon} Gameoji – ${c.name} (${m.icon} ${m.name})\n`+
+    `💎 ${G.points} bodova\n`+
+    (isC?`✅ ${G.correct}/${G.total}`:`✅ preživio ${G.correct} pitanja · ⭐ razina ${level()}`)+
+    `  ⏱️ ${fmt(G.elapsed)}  🔥 niz ${G.best}${G.fiftyUsed?"  🆘":""}\n`+
+    `${gridStr(30)}\n`+
     `Možeš li bolje? 👉 ${shareUrl()}`;
 }
 async function copyResult(){
@@ -958,6 +1089,7 @@ function shareWA(){window.open("https://wa.me/?text="+encodeURIComponent(resultT
 /* ---------- Efekti ---------- */
 function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2400);}
 function combo(text){const d=document.createElement("div");d.className="combo";d.textContent=text;document.body.appendChild(d);setTimeout(()=>d.remove(),1200);}
+function plus(text){const d=document.createElement("div");d.className="plus";d.textContent=text;document.body.appendChild(d);setTimeout(()=>d.remove(),1000);}
 function rain(set,n){
   for(let i=0;i<n;i++){
     const d=document.createElement("div");d.className="fx";d.textContent=set[i%set.length];
@@ -968,6 +1100,7 @@ function rain(set,n){
 }
 
 /* ---------- Događaji ---------- */
+document.querySelectorAll(".mode").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;store.set("mode",mode);renderMenu();});
 document.querySelectorAll(".cat").forEach(b=>b.onclick=()=>startGame(b.dataset.cat));
 $("fiftyBtn").onclick=useFifty;
 function goHome(){clearInterval(timerInt);renderMenu();showScreen("menu");}
@@ -975,7 +1108,7 @@ $("quitBtn").onclick=()=>{if(confirm("Sigurno želiš odustati od ove igre?"))go
 $("homeBtn").onclick=()=>{if($("game").classList.contains("active")&&!confirm("Prekinuti trenutnu igru?"))return;goHome();};
 $("logo").onclick=$("homeBtn").onclick;
 $("menuBtn").onclick=goHome;
-$("againBtn").onclick=()=>startGame(G.cat);
+$("againBtn").onclick=()=>{mode=G.mode;startGame(G.cat);};
 $("copyBtn").onclick=copyResult;
 $("waBtn").onclick=shareWA;
 $("soundBtn").onclick=()=>{soundOn=!soundOn;store.set("sound",soundOn);updSoundBtn();};
