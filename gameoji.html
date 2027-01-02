@@ -975,7 +975,8 @@ function renderQ(){
   } else $("lvl").textContent="";
   $("feedback").textContent="";$("feedback").className="feedback";
   const em=$("emojis");em.innerHTML="";
-  splitEmoji(p.e).forEach((ch,k)=>{const s=document.createElement("span");s.textContent=ch;s.style.animationDelay=(k*90)+"ms";em.appendChild(s);});
+  const shownEmojis=splitEmoji(p.e).slice(0,3);
+  shownEmojis.forEach((ch,k)=>{const s=document.createElement("span");s.textContent=ch;s.style.animationDelay=(k*90)+"ms";em.appendChild(s);});
   const box=$("answers");box.innerHTML="";
   G.q.opts.forEach((o,k)=>{
     const b=document.createElement("button");b.className="ans";b.dataset.v=o.a;
@@ -1012,7 +1013,7 @@ function choose(btn){
     $("feedback").innerHTML=`Netočno 😬 Točno je: <b>${esc(p.title)}</b>${who}`;$("feedback").className="feedback bad";
     if(G.mode==="survival"){G.lives--;renderLives(true);}
   }
-  G.results.push({e:p.e,a:p.a,ok,help:G.fiftyAt===G.i,pts:gained});
+  G.results.push({e:splitEmoji(p.e).slice(0,3).join(""),a:p.a,ok,help:G.fiftyAt===G.i,pts:gained});
   $("sP").textContent=G.points;$("sN").textContent=G.streak;
   setTimeout(next, ok?1100:2000);
 }
